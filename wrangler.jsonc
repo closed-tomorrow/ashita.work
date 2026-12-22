@@ -1,0 +1,9 @@
+{
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "ashita-work",
+  "compatibility_date": "2026-12-22",
+  "assets": { "directory": "./public" },
+  "routes": [{ "pattern": "ashita.work", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}
