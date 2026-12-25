@@ -196,7 +196,7 @@ const WHO = {
     rig(x, y, h, { ...o, col: c, lean: .05, coat: -.4, armF: o.phone ? [.55, 1.35] : null, armB: o.wave > .5 ? [2.2, .35 + .4 * sin(o.now * 5)] : null, on: () => { g.strokeStyle = css(o.acc || o.col); stroke(.018, .04, -.8, .062, -.62) }, hold: ([a, b]) => { if (o.phone) shape('rgba(250,252,250,.95)', () => g.rect(a + .005, b - .05, .018, .06)); else shape(c, () => { g.rect(a - .085, b + .01, .17, .125); g.rect(a - .03, b - .015, .06, .03) }) } })
   },
   singer(x, y, h, o) {
-    const c = css(o.col), t = o.now, r = 1 - o.go, jump = abs(sin(t * 4.6)) * .05 * r, hair = css(o.hair || o.col)
+    const c = css(o.col), t = o.now, r = 1 - o.go, jump = abs(sin((songPhase ?? t * 9.2) / 2)) * .05 * r, hair = css(o.hair || o.col)
     rig(x, y - jump * h, h, {
       ...o, col: c, amp: .5, lean: -.1 * r + .02, legs: [[.34, .1], [-.3, .05]], coat: -.41, hair,
       armB: [.95, .75], armF: r > .5 ? [2.2 + .12 * sin(t * 9.2), .42] : [-.35, 1.75 + .28 * sin(t * 13)],
@@ -329,7 +329,8 @@ const DRAW = [
   },
   // 对岸全是来听的人
   (p, u, t, l) => {
-    const y = HY() + 3 * S, up = pop(u) * p, a = LIFE[1].from - W * .3, b = LIFE[2].from + W * .8, beat = Math.pow(.5 + .5 * sin(t * 9.2), 3)
+    const pulse = songPhase == null ? sin(t * 9.2) : cos(songPhase)
+    const y = HY() + 3 * S, up = pop(u) * p, a = LIFE[1].from - W * .3, b = LIFE[2].from + W * .8, beat = Math.pow(.5 + .5 * pulse, 3)
     g.globalAlpha = p
     for (const [z, sc, dy, col] of [[0, .8, -11, '#5e1540'], [50, 1, 0, '#2b0726']]) shape(col, () => seen(12.5 * S * sc, a, b, (i, k) => { const r = (5.2 + 1.8 * hash(i + z)) * S * sc, x = X(k + 4 * hash(i + 2)), h = (14 + 9 * hash(i + z + 4) + 3 * abs(sin(t * 4.6 + hash(i) * 2))) * S * up; g.moveTo(x + r, y + dy * S * up - h); g.arc(x, y + dy * S * up - h, r, 0, TAU); g.rect(x - r * 1.25, y + dy * S * up - h + r * .7, r * 2.5, h) }))
     const sway = sin(t * 2.3) * .55, hue = [GOLD, CREAM, hex('#4fe3d2'), hex('#ff6fae')]
@@ -558,7 +559,7 @@ const yOf = id => {
 }
 const goto = (id, now) => { const y = yOf(id); if (y !== null) scrollTo({ top: y, behavior: now || still ? 'instant' : 'smooth' }) }
 
-let cy = 0, last = 0, clock = still ? 41.3 : 0
+let cy = 0, last = 0, clock = still ? 41.3 : 0, songPhase
 function frame(ms) {
   const dt = min(.05, (ms - last) / 1000 || 0); last = ms; clock += still ? 0 : dt
   const was = cy, leap = abs(scrollY - cy) > H * 5; cy += (scrollY - cy) * (still || leap ? 1 : min(1, dt * 8)); if (abs(scrollY - cy) < .3) cy = scrollY
@@ -575,6 +576,10 @@ function frame(ms) {
 
   const xa = X(kA), xb = X(kB), l = min(xa, xb), r = max(xa, xb), show = clamp(cy / OPEN * 9)
   const nowat = LIFE[front > .3 ? i + 1 : i]; document.body.classList.toggle('night', !!(nowat.lit || nowat.foot) && l < W * .5 && r > W * .5)
+  $('music').classList.toggle('lit', !!nowat.lit && (zh ? l < W * .05 : r > W * .95))
+  const scene = o < .6 ? 'top' : e >= REST ? 'paper' : lamp0 > .4 ? 'lamp' : e > H * .1 ? 'door' : nowat.id
+  const phaseNow = window.walkMusic?.(scene, man.stop < .55)
+  songPhase = still ? null : phaseNow
   LIFE.forEach((h, n) => {
     const x = X(h.at); h.el.style.visibility = o > .55 && x > -h.w && x < W + h.w ? 'visible' : 'hidden'
     h.el.style.opacity = (n ? n === i + 1 ? ss(.42, .8, front) : 1 : ss(.6, 1, o)) * (n === i && n < N ? 1 - ss(.12, .45, front) : 1) * (n === N ? 1 - ss(H * .1, H * .5, e) : 1); h.el.style.transform = `translateX(${(x - h.w / 2).toFixed(1)}px)`
